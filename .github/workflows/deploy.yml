@@ -1,4 +1,4 @@
-name: Build & Deploy (with Debug)
+name: Build & Deploy
 
 on:
   push:
@@ -10,34 +10,27 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: 📥 Checkout repo
-        uses: actions/checkout@v3
+      - name: Checkout repo
+        uses: actions/checkout@v4
 
-      - name: 🔍 Echo raw placeholder
-        run: grep '%%MAPS_SCRIPT_URL%%' index.html || echo "✅ Placeholder not found in index.html"
+      - name: Check the placeholder is there
+        run: grep -q '%%MAPS_SCRIPT_URL%%' index.html
 
-      - name: 🔧 Inject full Maps script URL (Perl style)
+      - name: Inject the Maps script URL
         env:
           MAPS_SCRIPT_URL: https://maps.googleapis.com/maps/api/js?key=${{ secrets.GOOGLE_MAPS_API_KEY }}&libraries=places
         run: |
-          echo "Injecting key..."
-          find . -type f \( -name '*.html' -o -name '*.js' \) \
+          find . -type f \( -name '*.html' -o -name '*.js' \) -not -path './.git/*' \
             -exec perl -pi -e 's|%%MAPS_SCRIPT_URL%%|$ENV{MAPS_SCRIPT_URL}|' {} +
 
-      - name: 🕵️ Show injected script line
-        run: grep 'maps.googleapis.com/maps/api/js' index.html
-
-      - name: 🕵️ Check for leftover placeholders
+      - name: Check nothing was left behind
         run: |
-          grep '%%MAPS_SCRIPT_URL%%' index.html && echo "❌ Placeholder still in index.html" && exit 1 || echo "✅ No placeholder found"
+          if grep -rq '%%MAPS_SCRIPT_URL%%' --include='*.html' --include='*.js' .; then
+            echo "[X] placeholder still present"; exit 1
+          fi
+          grep -q 'maps.googleapis.com/maps/api/js' index.html
 
-      - name: 📄 Confirm API key in script tag
-        run: grep 'maps.googleapis.com/maps/api/js' index.html || echo "❌ Script tag not found"
-
-      - name: 🔬 Print first few lines of script.js
-        run: head -n 10 script.js
-
-      - name: 🚀 Deploy to GitHub Pages
+      - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

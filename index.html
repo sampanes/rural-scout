@@ -1,64 +1,92 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Open Graph meta -->
-<meta property="og:title" content="Rural Property Scout">
-<meta property="og:description" content="Explore and save rural properties. Easy and visual.">
-<meta property="og:image" content="https://sampanes.github.io/rural-scout/preview.jpg">
-<meta property="og:url" content="https://sampanes.github.io/rural-scout/">
-<meta property="og:type" content="website">
-
-<!-- Twitter Card (optional but nice) -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Rural Property Scout">
-<meta name="twitter:description" content="Explore and save rural properties. Easy and visual.">
-<meta name="twitter:image" content="https://sampanes.github.io/rural-scout/preview.jpg">
-  <link rel="icon" href="favicon.ico" type="image/x-icon">
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rural Property Scout</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta name="description" content="Paste a land listing: get the parcel, flood zones, grade, road access, zoning, and the drive to town.">
+  <meta property="og:title" content="Rural Property Scout">
+  <meta property="og:description" content="Paste a land listing: get the parcel, flood zones, grade, road access, zoning, and the drive to town.">
+  <meta property="og:image" content="https://sampanes.github.io/rural-scout/preview.jpg">
+  <meta property="og:url" content="https://sampanes.github.io/rural-scout/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="main-wrapper">
-    <a href="https://docs.google.com/spreadsheets/d/17Q6fRtu8BIQQBcECNwKZqrc1xL3uhK0-0o6mH8k_RHU/edit?usp=sharing"
-      id="google-sheets-link" target="_blank">
-      <button>🔗 View in Google Sheets</button>
-    </a>
-    <h2>🏡 Zillow or Address Lookup</h2>
-    <input id="input" placeholder="Paste Zillow link or address" />
-    <label for="anchorType">🏙️ Search for nearest thingy:</label>
-      <select id="anchorType">
-          <option value="any">Any</option>
-          <option value="grocery_or_supermarket">Grocery Store</option>
-          <option value="school">School</option>
-          <option value="hospital">Hospital</option>
-          <option value="airport">Airport</option>
-      </select>
-    <button onclick="lookup()">Lookup</button>
-    <div id="loading">
-      <span>⏳ Searching...</span>
+  <header class="top">
+    <div class="wrap top-row">
+      <div>
+        <h1>Rural Property Scout</h1>
+        <p class="tagline">Paste a listing. Get the parcel, its flood zones and grade, the road, the zoning, and the drive to town.</p>
+      </div>
+      <a class="button ghost" id="sheet-link" target="_blank" rel="noopener">Open the Sheet</a>
     </div>
-    
-    <div class="results" id="results"></div>
-    <div id="gun-bar-container" style="display: none;">
-        <div id="gun-bar">
-          <div id="gun-marker"></div>
+    <nav class="wrap tabs" role="tablist">
+      <button type="button" role="tab" id="tab-one" aria-selected="true">One listing</button>
+      <button type="button" role="tab" id="tab-batch" aria-selected="false">Batch</button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <p id="maps-note" class="note" hidden>Google Maps did not load, so there is no map or drive time. The parcel report still works.</p>
+
+    <section id="mode-one">
+      <form id="one-form" class="card form">
+        <label for="listing">Listing link or address</label>
+        <input id="listing" autocomplete="off" spellcheck="false" required
+          placeholder="Zillow, Redfin or Realtor.com link, or 12 Main St, Town, ST">
+        <div class="grid3">
+          <div>
+            <label for="acres">Acres <span class="hint">vacant land needs this</span></label>
+            <input id="acres" type="number" step="any" min="0" inputmode="decimal">
+          </div>
+          <div>
+            <label for="apn">APN <span class="hint">optional</span></label>
+            <input id="apn" autocomplete="off" spellcheck="false">
+          </div>
+          <div>
+            <label for="anchor">Drive time to the nearest</label>
+            <select id="anchor"></select>
+          </div>
+        </div>
+        <button type="submit" id="one-go" class="primary">Scout it</button>
+      </form>
+      <p id="one-status" class="status" aria-live="polite"></p>
+      <div id="one-result"></div>
+    </section>
+
+    <section id="mode-batch" hidden>
+      <div class="card form">
+        <label for="batch-input">One listing per line</label>
+        <textarea id="batch-input" rows="8" spellcheck="false"
+          placeholder="https://www.zillow.com/homedetails/...  4.5&#10;12 Main St, Town, ST 80000"></textarea>
+        <p class="hint">Put the acres after a link, or paste columns from a spreadsheet: listing, acres, APN. Vacant lots need the acres to find the parcel.</p>
+        <div class="grid2">
+          <label class="check"><input type="checkbox" id="batch-town"> Drive time to town <span class="hint">uses Google quota</span></label>
+          <select id="batch-anchor" aria-label="Drive time to the nearest"></select>
+        </div>
+        <div class="buttons">
+          <button type="button" id="batch-run" class="primary">Scout all</button>
+          <button type="button" id="batch-stop" disabled>Stop</button>
+          <button type="button" id="batch-order">Sort best first</button>
+          <button type="button" id="batch-csv" disabled>Download CSV</button>
         </div>
       </div>
-      
-      <!-- Optional modal -->
-      <div id="gun-modal" style="display: none;">
-        <div id="gun-modal-content">
-          <span id="gun-modal-close">&times;</span>
-          <p id="gun-modal-text"></p>
-        </div>
-      </div>      
-    <div id="favorite-container"></div>
-    <div id="map" style="display: none; height: 400px; margin-top: 1rem;"></div>
-  </div>
-  <script src="listing.js"></script>
-  <script src="script.js"></script>
+      <p id="batch-status" class="status" aria-live="polite"></p>
+      <div id="batch-table" class="table-wrap"></div>
+      <div id="batch-detail"></div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Parcels from county GIS layers, terrain from USGS 3DEP, flood zones from FEMA, streams from USGS NHD, roads
+      from Census TIGER. A first look, not a survey. The Python twin is
+      <a href="https://github.com/sampanes/compound-designer/blob/main/docs/scouting.md" target="_blank" rel="noopener">compound-designer's scout</a>.</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
   <script src="%%MAPS_SCRIPT_URL%%" async defer></script>
 </body>
 </html>

@@ -1,0 +1,9 @@
+{
+  "name": "rural-scout",
+  "private": true,
+  "description": "Static GitHub Pages app; no dependencies. package.json only marks js/ as ES modules for node tests.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

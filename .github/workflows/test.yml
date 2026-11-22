@@ -1,12 +1,15 @@
 name: test
 on: [push, pull_request]
 jobs:
-  listing:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - run: node --check listing.js && node --check script.js
-      - run: node tests/listing.test.js
+          node-version: "22"
+      - run: for f in js/*.js; do node --check "$f"; done
+      # SYNC_CHECK compares tests/fixtures/scout_cases.json with compound-designer's copy
+      - run: node --test
+        env:
+          SYNC_CHECK: "1"
