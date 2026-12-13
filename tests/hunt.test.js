@@ -140,4 +140,6 @@ test("a point as the listing is scouted where it is, and a failed map search say
   assert.equal(calls.length, 1); // only the address went to the map search
   assert.equal(items[0].result.rep.parcel_id, "123-45-067");
   assert.match(items[1].result.error, /map search could not be reached/);
+  assert.ok(!H.reasons(items[0])[1].some(w => w.startsWith("listing says")));
+  assert.ok(H.reasons({ ...items[0], acres: 10 })[1].some(w => /^listing says 10 ac, the parcel found is 3/.test(w)));
 });

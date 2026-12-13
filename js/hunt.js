@@ -243,6 +243,9 @@ export function reasons(it) {
   const rep = it.result && it.result.rep;
   if (!rep) return [[], []];
   const good = [], watch = [...(rep.flags || [])];
+  // the parcel found is much bigger or smaller than the listing says: maybe the wrong parcel, or one of several
+  if (it.acres && rep.shape && rep.shape.acres && Math.abs(rep.shape.acres - it.acres) > 0.25 * it.acres)
+    watch.push(`listing says ${+it.acres.toFixed(2)} ac, the parcel found is ${+rep.shape.acres.toFixed(2)} ac`);
   const t = rep.terrain, fl = rep.flood || {}, rd = rep.roads || {}, st = rep.streams || {};
   if (fl.status === "ok" && !(fl.pct_sfha > 0) && !(fl.pct_floodway > 0)) {
     good.push(Object.keys(fl.zones_pct || {}).length ? "outside the 1% floodplain" : "no mapped flood zone");
