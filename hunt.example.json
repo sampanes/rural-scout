@@ -1,0 +1,8 @@
+{
+  "acres_min": 2,
+  "acres_max": 160,
+  "price_max": null,
+  "price_per_acre_max": null,
+  "states": [],
+  "deal_breakers": ["floodway"]
+}
