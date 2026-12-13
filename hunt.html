@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Land Hunt - Rural Property Scout</title>
+  <meta name="description" content="Paste a pile of land listings or a listing alert email: get them scouted and ranked with the reasons.">
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <div>
+        <h1>Land Hunt</h1>
+        <p class="tagline">Paste listings or a listing alert email. Every lot gets scouted, then ranked against your criteria, with the reasons.</p>
+      </div>
+      <a class="button ghost" href="./">One listing or batch</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="maps-note" class="note" hidden>Google Maps did not load, so places are found with OpenStreetMap (one a second).</p>
+    <div class="card form">
+      <label for="hunt-input">Listings</label>
+      <textarea id="hunt-input" rows="9" spellcheck="false"
+        placeholder="https://www.zillow.com/homedetails/...  4.6 ac  $89,000&#10;12 Main St, Town, ST 80000 | 5 | | 120000&#10;or paste the whole text of a Zillow, Redfin or Realtor.com alert email"></textarea>
+      <p class="hint">One per line with its acres and price anywhere on the line, columns from a spreadsheet (listing, acres, APN, price, note), or the text of a saved-search alert email. Vacant lots need the acres to find the parcel.</p>
+      <div class="grid3">
+        <div><label for="c-acres-min">Acres, at least</label><input id="c-acres-min" type="number" step="any" min="0" inputmode="decimal"></div>
+        <div><label for="c-acres-max">Acres, at most</label><input id="c-acres-max" type="number" step="any" min="0" inputmode="decimal"></div>
+        <div><label for="c-states">States <span class="hint">e.g. AZ, NM; blank for any</span></label><input id="c-states" autocomplete="off" spellcheck="false"></div>
+        <div><label for="c-price-max">Price, at most</label><input id="c-price-max" type="number" step="any" min="0" inputmode="decimal"></div>
+        <div><label for="c-ppa-max">Price per acre, at most</label><input id="c-ppa-max" type="number" step="any" min="0" inputmode="decimal"></div>
+        <div><label for="c-breakers">Deal breakers <span class="hint">flag words</span></label><input id="c-breakers" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <div class="buttons">
+        <button type="button" id="hunt-run" class="primary">Hunt</button>
+        <button type="button" id="hunt-stop" disabled>Stop</button>
+        <button type="button" id="hunt-csv" disabled>Download CSV</button>
+        <button type="button" id="hunt-md" disabled>Download shortlist</button>
+      </div>
+    </div>
+    <p id="hunt-status" class="status" aria-live="polite"></p>
+    <div id="hunt-table" class="table-wrap"></div>
+    <details id="hunt-md-wrap" class="cmd" hidden>
+      <summary>Shortlist as text</summary>
+      <textarea id="hunt-md-text" rows="16" readonly spellcheck="false"></textarea>
+    </details>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Listings are only read from what you paste: the listing sites do not allow automated reading. Parcels from county
+      GIS layers, terrain from USGS 3DEP, flood zones from FEMA, streams from USGS NHD, roads from Census TIGER.
+      A first look, not a survey. For a scheduled run, see <code>tools/hunt.mjs</code> in the repository.</p>
+  </footer>
+
+  <script type="module" src="js/hunt-page.js"></script>
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBRQy3FxhEsW347s7LBfzG5WsDR_IE8RKA&libraries=places" async defer></script>
+</body>
+</html>

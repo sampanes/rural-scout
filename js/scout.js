@@ -11,6 +11,8 @@ const AGOL_SEARCH = "https://www.arcgis.com/sharing/rest/search";
 const FCC_AREA = "https://geo.fcc.gov/api/census/area";
 const DEM = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer";
 const NHD_FLOWLINES = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query";
+// Counties from Census TIGERweb: the fallback when the FCC area lookup does not answer
+const TIGER_COUNTIES = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query";
 const TIGER = id => `https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Transportation/MapServer/${id}/query`;
 const TIGER_LAYERS = [2, 6, 8]; // primary, secondary, local roads
 const FLOOD_LAYERS = [
@@ -102,10 +104,21 @@ export class Scout {
     const hit = this.cache.get(key);
     if (hit) return hit;
     return this.once(key, async () => {
-      const res = await this.httpJson(FCC_AREA, { lat, lon, censusYear: 2020, format: "json" });
-      const c = (res.results || [])[0];
+      let c = null;
+      try {
+        const res = await this.httpJson(FCC_AREA, { lat, lon, censusYear: 2020, format: "json" });
+        const r = (res.results || [])[0];
+        if (r) c = [r.county_name, r.state_fips, r.county_fips];
+      } catch (e) { /* the FCC lookup can be down; TIGERweb has the same counties */ }
+      if (!c) {
+        const res = await this.httpJson(TIGER_COUNTIES, { geometry: `${lon},${lat}`, geometryType: "esriGeometryPoint",
+          inSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "NAME,STATE,COUNTY", returnGeometry: "false",
+          f: "json" });
+        const a = ((res.features || [])[0] || {}).attributes;
+        if (a) c = [a.NAME, a.STATE, a.STATE + a.COUNTY];
+      }
       if (!c) throw new ScoutError(`no county at ${lat.toFixed(5)}, ${lon.toFixed(5)}`);
-      return this.cache.put(key, [c.county_name, c.state_fips, c.county_fips]);
+      return this.cache.put(key, c);
     });
   }
 

@@ -53,6 +53,25 @@ checks that this copy matches compound-designer's. A found parcel's card has the
 Script, with the parcel facts and flags in the comment column. The Sheet's axolotl and 2A tabs show
 as small badges for the listing's state.
 
+## Land hunt
+
+`hunt.html` scouts a whole list of listings and ranks them against your criteria (acres, states, price,
+price per acre, deal-breaker flags), with the reasons for each lot. Paste one listing per line (a link
+or an address, with the acres and price anywhere on the line), spreadsheet columns
+(`listing | acres | APN | price | note`), a `lat, lon` point for a lot from a sale list, or the whole text
+of a Zillow, Redfin or Realtor.com saved-search alert email. It reads only what you paste: the listing
+sites don't allow automated reading, so nothing here fetches them.
+
+For a run you can repeat (on a schedule, or on a folder of saved alert emails):
+
+```
+node tools/hunt.mjs listings/ --criteria hunt.json --out hunt-out
+```
+
+It reads `.txt`, `.html` and `.eml` files, caches lookups in `hunt-out/cache.json`, and writes a ranked
+`shortlist-<date>.md`, `.csv` and `.json`. Copy `hunt.example.json` to `hunt.json` for your criteria.
+`hunt.json`, `listings/` and `hunt-out/` are git-ignored, so your search and results stay on your machine.
+
 ## Code
 
 No build step and no dependencies: plain ES modules served as they are.
@@ -66,6 +85,9 @@ No build step and no dependencies: plain ES modules served as they are.
 | `js/sheet.js` | the Sheet: state notes and favorites |
 | `js/results.js`, `js/view.js` | summary rows, CSV, sort order, and the HTML for cards and tables |
 | `js/app.js` | the page |
+| `js/hunt.js` | the land hunt: reading listings in, running the scout over them, ranking, the shortlist |
+| `js/hunt-page.js` | the hunt page |
+| `tools/hunt.mjs` | the land hunt from the command line |
 
 ## Tests
 
