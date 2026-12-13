@@ -5,4 +5,7 @@
 # Local-only script that injects dev key
 fill-local-key.sh
 .vscode
-*.txt
+*.txt# Land hunt: your criteria, listings and results stay on your machine
+hunt.json
+hunt-out/
+listings/

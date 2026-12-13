@@ -63,6 +63,23 @@ async function nominatimGeocode(q) {
   return ((await res.json()) || [])[0] || null;
 }
 
+function fromNominatim(hit) {
+  const a = hit.address || {};
+  return { lat: parseFloat(hit.lat), lon: parseFloat(hit.lon), address: hit.display_name,
+    city: a.city || a.town || a.village || a.county || "", state: a.state || "",
+    precision: a.house_number ? "address" : a.road ? "street" : a.city || a.town || a.village ? "city" : "area" };
+}
+
+// Say when the pin is not the property itself.
+function withComment(out, parsed) {
+  if (out.precision === "street" && parsed.vacant) {
+    out.comment = "Vacant land (no street number): the pin is on the street, not the lot.";
+  } else if (out.precision !== "address" && out.precision !== "street") {
+    out.comment = `Street not found: the pin is the ${out.precision} center, so distances are approximate.`;
+  }
+  return out;
+}
+
 // Try each geocoder query in turn (full line, without the ZIP, city, ZIP). Returns {lat, lon, address,
 // city, state (full name), precision, comment} where comment says when the pin is not the property itself.
 export async function geocodeFirst(parsed, useGoogle) {
@@ -77,22 +94,39 @@ export async function geocodeFirst(parsed, useGoogle) {
       }
     } else {
       const hit = await nominatimGeocode(q);
-      if (hit) {
-        const a = hit.address || {};
-        out = { lat: parseFloat(hit.lat), lon: parseFloat(hit.lon), address: hit.display_name,
-          city: a.city || a.town || a.village || a.county || "", state: a.state || "",
-          precision: a.house_number ? "address" : a.road ? "street" : a.city || a.town || a.village ? "city" : "area" };
-      }
+      if (hit) out = fromNominatim(hit);
     }
-    if (!out) continue;
-    if (out.precision === "street" && parsed.vacant) {
-      out.comment = "Vacant land (no street number): the pin is on the street, not the lot.";
-    } else if (out.precision !== "address" && out.precision !== "street") {
-      out.comment = `Street not found: the pin is the ${out.precision} center, so distances are approximate.`;
-    }
-    return out;
+    if (out) return withComment(out, parsed);
   }
   return null;
+}
+
+// The same Nominatim fallback for scripts (tools/hunt.mjs): its own fetch and headers (Nominatim asks
+// scripts for an identifying User-Agent), one request at a time at most once a second, and the same
+// result shape as geocodeFirst. Returns geocode(parsed).
+export function nominatimGeocoder({ fetchFn = globalThis.fetch, headers = {}, gapMs = 1100,
+  base = "https://nominatim.openstreetmap.org/search" } = {}) {
+  let last = 0, chain = Promise.resolve();
+  const lookup = q => {
+    const run = chain.then(async () => {
+      const wait = gapMs - (Date.now() - last);
+      if (wait > 0) await new Promise(r => setTimeout(r, wait));
+      last = Date.now();
+      const params = new URLSearchParams({ q, format: "json", limit: 1, countrycodes: "us", addressdetails: 1 });
+      const res = await fetchFn(base + "?" + params, { headers });
+      if (!res.ok) throw new Error(`nominatim: HTTP ${res.status}`);
+      return ((await res.json()) || [])[0] || null;
+    });
+    chain = run.catch(() => null);
+    return run;
+  };
+  return async parsed => {
+    for (const { q } of geocodeQueries(parsed)) {
+      const hit = await lookup(q);
+      if (hit) return withComment(fromNominatim(hit), parsed);
+    }
+    return null;
+  };
 }
 
 // Drive time from a point to the nearest of up to five anchors of a type, and what that says about how far
