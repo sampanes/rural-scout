@@ -75,6 +75,12 @@ export function services() {
     if (q.resultRecordCount === "1" && where === "1=1") return { features: [{ attributes: { APN: "123-45-011", SITUS_ADDR: "11 QUIET HAWK TRL" } }] };
     if (where.includes("LIKE '%QUIET HAWK%'")) return { features: lots.filter(l => (l.SITUS_ADDR || "").includes("QUIET HAWK")).map(feature) };
     if (where.startsWith("APN = ")) return { features: lots.filter(l => l.APN === where.split("'")[1]).map(feature) };
+    if (q.geometryType === "esriGeometryPoint") { // the lots whose box holds the point
+      const [x, y] = q.geometry.split(",").map(Number);
+      const inside = r => Math.min(...r.map(p => p[0])) <= x && x <= Math.max(...r.map(p => p[0])) &&
+        Math.min(...r.map(p => p[1])) <= y && y <= Math.max(...r.map(p => p[1]));
+      return { features: lots.filter(l => inside(l.ring)).map(feature) };
+    }
     if (q.geometry) return { features: lots.map(feature) };
     return { features: [] };
   };

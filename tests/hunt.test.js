@@ -127,3 +127,17 @@ test("criteria: price, price per acre, state", () => {
   assert.deepEqual(H.criteriaMisses(it, { states: ["CO"] }), []);
   assert.equal(H.huntScore(it, { price_max: 90000 }), 20);
 });
+
+test("a point as the listing is scouted where it is, and a failed map search says so", async () => {
+  const pt = H.parseHuntLine(`${LAT0}, ${LON0} | 3 | | 60000 | from a sale list`);
+  assert.deepEqual(pt.point, [LAT0, LON0]);
+  const svc = services();
+  const scout = new Scout({ fetchFn: svc.fetchFn });
+  const calls = [];
+  const geocode = async p => { calls.push(p); throw new TypeError("Failed to fetch"); };
+  const items = [pt, { listing: "1 Nowhere Ln, Nowhere, CO 80000", acres: 2, apn: null, price: 1, note: "" }];
+  await H.runHunt(items, { geocode, scout, concurrency: 1 });
+  assert.equal(calls.length, 1); // only the address went to the map search
+  assert.equal(items[0].result.rep.parcel_id, "123-45-067");
+  assert.match(items[1].result.error, /map search could not be reached/);
+});

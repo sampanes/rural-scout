@@ -59,7 +59,19 @@ export function parseAcresText(text) {
 // One input line -> {listing, acres, apn, price, note} or null for blanks and # comments. Spreadsheet
 // columns (tab or |) are listing, acres, APN, price, note. A free-form line can carry its acreage and price
 // anywhere: "https://... 4.6 ac $89,000".
+// "33.99, -112.74" as the listing: a point to scout as is, with no map search
+const COORDS = /^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/;
+function withPoint(it) {
+  const m = it && String(it.listing || "").trim().match(COORDS);
+  if (m) it.point = [parseFloat(m[1]), parseFloat(m[2])];
+  return it;
+}
+
 export function parseHuntLine(line) {
+  return withPoint(parseHuntLineRaw(line));
+}
+
+function parseHuntLineRaw(line) {
   const s = (line || "").trim();
   if (!s || s.startsWith("#")) return null;
   if (s.includes("\t") || s.includes("|")) {
@@ -140,11 +152,23 @@ export async function runHunt(items, { geocode, scout, concurrency = 3, onDone =
       const k = next++;
       const it = items[k];
       const r = { parsed: parseListing(it.listing) };
+      if (it.point) Object.assign(r.parsed, { street: "", streetNumber: null, query: it.listing });
       try {
-        r.geo = await geocode(r.parsed);
+        if (it.point) r.geo = { lat: it.point[0], lon: it.point[1], address: it.listing, precision: "point" };
+        else {
+          try { r.geo = await geocode(r.parsed); }
+          catch (e) { throw new Error(`the map search could not be reached (${e.message || e})`); }
+        }
         if (!r.geo && !it.apn) throw new Error(`could not place "${r.parsed.query || it.listing}" on the map`);
         r.loc = await scout.locate(r.parsed, { point: r.geo && [r.geo.lat, r.geo.lon], acres: it.acres || null,
           apn: it.apn || null });
+        if (it.point && r.loc.status !== "found" && r.loc.layer) {
+          // a point is the lot itself: the parcel under it, when there is exactly one
+          const under = await scout.queryParcels(r.loc.layer, "1=1", { geometry: `${it.point[1]},${it.point[0]}`,
+            geometryType: "esriGeometryPoint", inSR: 4326, spatialRel: "esriSpatialRelIntersects" });
+          if (under.length === 1) Object.assign(r.loc, { status: "found", note: undefined,
+            candidates: [scout.candidate(under[0], r.loc.layer, it.point)], matched_by: "the parcel under the point" });
+        }
         if (r.loc.status === "found") r.rep = await scout.report(r.loc.layer, r.loc.candidates[0].id);
       } catch (e) {
         r.error = e.message || String(e);
