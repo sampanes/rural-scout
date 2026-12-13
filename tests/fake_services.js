@@ -64,6 +64,7 @@ export function services() {
       const creek = [-400, 0, 400].map(x => LOC.lonlat(x, -side(3) / 2));
       return { features: [{ attributes: { gnis_name: "Example Creek", fcode: 46006 }, geometry: { paths: [creek] } }] };
     }
+    if (base.includes("State_County")) return { features: [{ attributes: { NAME: "Example County", STATE: "08", COUNTY: "999" } }] };
     if (base.includes("TIGERweb")) {
       if (!base.includes("/8/")) return { features: [] };
       return { features: [{ attributes: { NAME: "Quiet Hawk Trl", MTFCC: "S1400" }, geometry: { paths: [[-500, 500].map(x => LOC.lonlat(x, 3))] } }] };

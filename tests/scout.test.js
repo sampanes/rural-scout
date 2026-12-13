@@ -89,3 +89,13 @@ test("service errors: ArcGIS error replies throw, failed sections are unverified
 test("elevation at a point", async () => {
   assert.equal(await new Scout({ fetchFn: services().fetchFn }).elevationAt(LAT0, LON0), 2001.5);
 });
+
+test("the county comes from TIGERweb when the FCC lookup does not answer", async () => {
+  const svc = services();
+  const fetchFn = async (url, init) => {
+    if (String(url).includes("geo.fcc.gov")) throw new TypeError("Failed to fetch");
+    return svc.fetchFn(url, init);
+  };
+  const scout = new Scout({ fetchFn });
+  assert.deepEqual(await scout.countyAt(LAT0, LON0), ["Example County", "08", "08999"]);
+});
